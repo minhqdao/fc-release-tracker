@@ -13,6 +13,7 @@ import { checkIfxLinux } from "../check-ifx-linux.js";
 import { checkIfxWin } from "../check-ifx-win.js";
 import { checkLFortran } from "../check-lfortran.js";
 import { checkNvfortran } from "../check-nvfortran.js";
+import { checkNvfortranNgbeta } from "../check-nvfortran-ngbeta.js";
 
 /** @type {Readonly<Record<string, () => Promise<{ compiler: string, latestVersion: string, url: string }>>>} */
 export const CHECKS = Object.freeze({
@@ -26,6 +27,7 @@ export const CHECKS = Object.freeze({
   "ifx-win": checkIfxWin,
   lfortran: checkLFortran,
   nvfortran: checkNvfortran,
+  "nvfortran-ngbeta": checkNvfortranNgbeta,
 });
 
 /**

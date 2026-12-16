@@ -24,7 +24,6 @@ npm run latest -- lfortran
 
 The `check` command is run automatically by GitHub Actions to detect new releases and update the local state.
 
-
 ## Development
 
 Run the test suite:
@@ -47,3 +46,4 @@ npm test
 | ifx (Windows, conda-forge) | https://anaconda.org/conda-forge/ifx_win-64 |
 | lfortran | https://anaconda.org/conda-forge/lfortran |
 | nvfortran | https://docs.nvidia.com/hpc-sdk/release-notes/index.html |
+| nvfortran (NG beta) | https://docs.nvidia.com/hpc-sdk/ngbeta/release-notes/index.html |

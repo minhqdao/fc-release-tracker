@@ -11,6 +11,7 @@ import { parseIfxLinux } from "../src/check-ifx-linux.js";
 import { parseIfxWin } from "../src/check-ifx-win.js";
 import { parseLFortran } from "../src/check-lfortran.js";
 import { parseNvfortran } from "../src/check-nvfortran.js";
+import { parseNvfortranNgbeta } from "../src/check-nvfortran-ngbeta.js";
 
 describe("parseAOCC", () => {
   it("extracts the latest tarball version and strips the trailing .0", () => {
@@ -379,6 +380,61 @@ describe("parseNvfortran", () => {
     assert.throws(
       () => parseNvfortran("<title>HPC SDK documentation</title>"),
       /no HPC SDK release marker/,
+    );
+  });
+});
+
+describe("parseNvfortranNgbeta", () => {
+  it("reads the version from the ngbeta docs title, stripping the ng-beta suffix", () => {
+    const body =
+      "<title>NVIDIA HPC SDK Release Notes &mdash; HPC SDK Release Notes 26.11ng-beta documentation</title>";
+    assert.equal(parseNvfortranNgbeta(body), "26.11");
+  });
+
+  it("handles three-part versions and extra whitespace", () => {
+    assert.equal(
+      parseNvfortranNgbeta(
+        "<title>HPC SDK Release Notes   25.7.1ng-beta   documentation</title>",
+      ),
+      "25.7.1",
+    );
+  });
+
+  it("matches the title case-insensitively", () => {
+    assert.equal(
+      parseNvfortranNgbeta(
+        "<title>hpc sdk release notes 26.11ng-beta documentation</title>",
+      ),
+      "26.11",
+    );
+  });
+
+  it("throws when the ng-beta suffix is missing", () => {
+    // A classic (non-beta) title on the ngbeta tree is unexpected: fail
+    // loudly rather than report it as a beta of the same version.
+    assert.throws(
+      () =>
+        parseNvfortranNgbeta(
+          "<title>HPC SDK Release Notes 26.11 documentation</title>",
+        ),
+      /no HPC SDK ngbeta release marker/,
+    );
+  });
+
+  it("throws on a changed suffix instead of silently stripping it", () => {
+    assert.throws(
+      () =>
+        parseNvfortranNgbeta(
+          "<title>HPC SDK Release Notes 26.11ng-beta2 documentation</title>",
+        ),
+      /no HPC SDK ngbeta release marker/,
+    );
+  });
+
+  it("throws when the title has no version marker", () => {
+    assert.throws(
+      () => parseNvfortranNgbeta("<title>HPC SDK documentation</title>"),
+      /no HPC SDK ngbeta release marker/,
     );
   });
 });

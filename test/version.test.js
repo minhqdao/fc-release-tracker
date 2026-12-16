@@ -89,6 +89,9 @@ describe("isNewer against real version trains", () => {
     // 0.9 < 0.65 only holds with numeric (not lexicographic) segments
     lfortran: ["0.9", "0.65.0"],
     nvfortran: ["25.7", "26.5"],
+    // Stripped of its "ng-beta" suffix (see check-nvfortran-ngbeta.js):
+    // 26.9 -> 26.11 only orders correctly as plain dotted numerics.
+    "nvfortran-ngbeta": ["26.9", "26.11"],
     "gfortran-apt": ["15.2.0", "16", "16.1.0", "16.1.1", "17"],
   };
 
