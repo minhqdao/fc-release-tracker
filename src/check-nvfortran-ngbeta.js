@@ -10,10 +10,11 @@
  * version numbers (both are currently "26.11..."), so it is tracked as a
  * separate channel, like gfortran-apt/gfortran-brew or ifx-linux/ifx-win.
  *
- * Source of truth: the Sphinx docs of the ngbeta channel, whose
- * release-notes page title carries the full version
- * ("HPC SDK Release Notes 26.11ng-beta documentation") — the same marker
- * shape the classic checker reads, on the ngbeta docs tree.
+ * Source of truth: NVIDIA's ngbeta APT repository index for amd64, the
+ * channel the `nvhpc-26-11ng-beta` package installs from. The unversioned
+ * `nvhpc` package carries the channel version in its Version field
+ * ("26.11ng-beta-0"), so every reported version is an actually installable
+ * artifact, not just a docs announcement.
  *
  * The reported version strips the "ng-beta" suffix: the channel is
  * already in the compiler name, and keeping the suffix would break
@@ -23,36 +24,47 @@
  * loudly instead of silently collapsing onto the stripped version.
  */
 
-import { fetchText } from "./lib/http.js";
+import { gunzipSync } from "node:zlib";
+
+import { fetchBytes, maxVersion } from "./lib/http.js";
 import { runStandalone } from "./lib/standalone.js";
 
+export const NVFORTRAN_NGBETA_APT_INDEX_URL =
+  "https://developer.download.nvidia.com/hpc-sdk/ngbeta/ubuntu/amd64/Packages.gz";
+
+// Human-facing source link (the Packages.gz index above is what we read).
 export const NVFORTRAN_NGBETA_PAGE_URL =
   "https://docs.nvidia.com/hpc-sdk/ngbeta/release-notes/index.html";
 
 /**
- * Extract the HPC SDK version from the ngbeta release-notes page HTML.
- * @param {string} body
- * @returns {string} latest version, e.g. "26.11" (from "26.11ng-beta")
+ * Extract the HPC SDK NG beta version from a decompressed APT Packages index.
+ * @param {string} text
+ * @returns {string} latest version, e.g. "26.11" (from "26.11ng-beta-0")
  */
-export function parseNvfortranNgbeta(body) {
-  const match = body.match(
-    /HPC SDK Release Notes\s+(\d+\.\d+(?:\.\d+)?)ng-beta\s+documentation/i,
-  );
-  if (!match) {
+export function parseNvfortranNgbeta(text) {
+  const candidates = text
+    .split(/\n\s*\n/)
+    .filter((stanza) => /^Package: nvhpc$/m.test(stanza))
+    .map(
+      (stanza) =>
+        stanza.match(/^Version: (\d+\.\d+(?:\.\d+)?)ng-beta(?:-\d+)?$/m)?.[1],
+    )
+    .filter((v) => v !== undefined);
+  if (candidates.length === 0) {
     throw new Error(
-      `no HPC SDK ngbeta release marker found on ${NVFORTRAN_NGBETA_PAGE_URL}`,
+      `no nvhpc ng-beta packages found in ${NVFORTRAN_NGBETA_APT_INDEX_URL}`,
     );
   }
-  return match[1];
+  return maxVersion(candidates);
 }
 
 /**
  * @returns {Promise<{ compiler: "nvfortran-ngbeta", latestVersion: string, url: string }>}
  */
 export async function checkNvfortranNgbeta() {
-  const latestVersion = parseNvfortranNgbeta(
-    await fetchText(NVFORTRAN_NGBETA_PAGE_URL),
-  );
+  const raw = await fetchBytes(NVFORTRAN_NGBETA_APT_INDEX_URL);
+  const text = gunzipSync(new Uint8Array(raw)).toString("utf8");
+  const latestVersion = parseNvfortranNgbeta(text);
   return {
     compiler: "nvfortran-ngbeta",
     latestVersion,

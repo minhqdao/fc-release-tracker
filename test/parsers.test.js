@@ -354,87 +354,103 @@ describe("parseLFortran", () => {
 });
 
 describe("parseNvfortran", () => {
-  it("reads the version from the docs page title", () => {
-    const body =
-      "<title>Archive — HPC SDK Release Notes 26.5 documentation</title>";
-    assert.equal(parseNvfortran(body), "26.5");
+  const stanza = (pkg, version) =>
+    `Package: ${pkg}\nArchitecture: amd64\nVersion: ${version}\n`;
+
+  it("reads the version from nvhpc stanzas, stripping the Debian revision", () => {
+    const text = [
+      stanza("nvhpc", "26.9-0"),
+      stanza("nvhpc", "26.11-0"),
+      stanza("nvhpc", "25.11-0"),
+    ].join("\n");
+    assert.equal(parseNvfortran(text), "26.11");
   });
 
-  it("handles three-part versions and extra whitespace", () => {
-    assert.equal(
-      parseNvfortran(
-        "<title>HPC SDK Release Notes   25.7.1   documentation</title>",
-      ),
-      "25.7.1",
+  it("ignores version-suffixed and cuda-multi packages", () => {
+    const text = [
+      stanza("nvhpc-26-11", "26.11-0"),
+      stanza("nvhpc-cuda-multi", "26.11-0"),
+      stanza("nvhpc", "26.11-0"),
+    ].join("\n");
+    assert.equal(parseNvfortran(text), "26.11");
+  });
+
+  it("orders numerically, not lexicographically", () => {
+    // 26.9 < 26.11 only holds with numeric (not string) segments.
+    const text = [stanza("nvhpc", "26.9-0"), stanza("nvhpc", "26.11-0")].join(
+      "\n",
     );
+    assert.equal(parseNvfortran(text), "26.11");
   });
 
-  it("matches the title case-insensitively", () => {
-    assert.equal(
-      parseNvfortran("<title>hpc sdk release notes 25.7 documentation</title>"),
-      "25.7",
-    );
+  it("keeps three-part versions", () => {
+    assert.equal(parseNvfortran(stanza("nvhpc", "25.7.1-0")), "25.7.1");
   });
 
-  it("throws when the title has no version marker", () => {
+  it("rejects a stray ng-beta version in the classic tree", () => {
+    // Anchoring the Version line keeps an unexpected alpha suffix from
+    // silently collapsing onto its numeric prefix.
     assert.throws(
-      () => parseNvfortran("<title>HPC SDK documentation</title>"),
-      /no HPC SDK release marker/,
+      () => parseNvfortran(stanza("nvhpc", "26.11ng-beta-0")),
+      /no nvhpc packages/,
     );
+  });
+
+  it("throws when no nvhpc package is present", () => {
+    assert.throws(
+      () => parseNvfortran(stanza("nvhpc-cuda-multi", "26.11-0")),
+      /no nvhpc packages/,
+    );
+    assert.throws(() => parseNvfortran(""), /no nvhpc packages/);
   });
 });
 
 describe("parseNvfortranNgbeta", () => {
-  it("reads the version from the ngbeta docs title, stripping the ng-beta suffix", () => {
-    const body =
-      "<title>NVIDIA HPC SDK Release Notes &mdash; HPC SDK Release Notes 26.11ng-beta documentation</title>";
-    assert.equal(parseNvfortranNgbeta(body), "26.11");
-  });
+  const stanza = (pkg, version) =>
+    `Package: ${pkg}\nArchitecture: amd64\nVersion: ${version}\n`;
 
-  it("handles three-part versions and extra whitespace", () => {
+  it("reads the version from nvhpc stanzas, stripping the ng-beta suffix", () => {
     assert.equal(
-      parseNvfortranNgbeta(
-        "<title>HPC SDK Release Notes   25.7.1ng-beta   documentation</title>",
-      ),
-      "25.7.1",
-    );
-  });
-
-  it("matches the title case-insensitively", () => {
-    assert.equal(
-      parseNvfortranNgbeta(
-        "<title>hpc sdk release notes 26.11ng-beta documentation</title>",
-      ),
+      parseNvfortranNgbeta(stanza("nvhpc", "26.11ng-beta-0")),
       "26.11",
     );
   });
 
+  it("picks the greatest base version", () => {
+    const text = [
+      stanza("nvhpc", "26.9ng-beta-0"),
+      stanza("nvhpc", "26.11ng-beta-0"),
+    ].join("\n");
+    assert.equal(parseNvfortranNgbeta(text), "26.11");
+  });
+
+  it("keeps three-part versions", () => {
+    assert.equal(
+      parseNvfortranNgbeta(stanza("nvhpc", "25.7.1ng-beta-0")),
+      "25.7.1",
+    );
+  });
+
   it("throws when the ng-beta suffix is missing", () => {
-    // A classic (non-beta) title on the ngbeta tree is unexpected: fail
+    // A classic (non-beta) package in the ngbeta tree is unexpected: fail
     // loudly rather than report it as a beta of the same version.
     assert.throws(
-      () =>
-        parseNvfortranNgbeta(
-          "<title>HPC SDK Release Notes 26.11 documentation</title>",
-        ),
-      /no HPC SDK ngbeta release marker/,
+      () => parseNvfortranNgbeta(stanza("nvhpc", "26.11-0")),
+      /no nvhpc ng-beta packages/,
     );
   });
 
   it("throws on a changed suffix instead of silently stripping it", () => {
     assert.throws(
-      () =>
-        parseNvfortranNgbeta(
-          "<title>HPC SDK Release Notes 26.11ng-beta2 documentation</title>",
-        ),
-      /no HPC SDK ngbeta release marker/,
+      () => parseNvfortranNgbeta(stanza("nvhpc", "26.11ng-beta2-0")),
+      /no nvhpc ng-beta packages/,
     );
   });
 
-  it("throws when the title has no version marker", () => {
+  it("throws when no nvhpc package is present", () => {
     assert.throws(
-      () => parseNvfortranNgbeta("<title>HPC SDK documentation</title>"),
-      /no HPC SDK ngbeta release marker/,
+      () => parseNvfortranNgbeta(stanza("nvhpc-cuda-multi", "26.11ng-beta-0")),
+      /no nvhpc ng-beta packages/,
     );
   });
 });

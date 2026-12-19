@@ -45,5 +45,5 @@ npm test
 | ifx (Linux, apt) | https://apt.repos.intel.com/oneapi/dists/all/main/binary-amd64/Packages.gz |
 | ifx (Windows, conda-forge) | https://anaconda.org/conda-forge/ifx_win-64 |
 | lfortran | https://anaconda.org/conda-forge/lfortran |
-| nvfortran | https://docs.nvidia.com/hpc-sdk/release-notes/index.html |
-| nvfortran (NG beta) | https://docs.nvidia.com/hpc-sdk/ngbeta/release-notes/index.html |
+| nvfortran | https://developer.download.nvidia.com/hpc-sdk/ubuntu/amd64/Packages.gz |
+| nvfortran (NG beta) | https://developer.download.nvidia.com/hpc-sdk/ngbeta/ubuntu/amd64/Packages.gz |
