@@ -6,7 +6,7 @@
   "gfortran-brew": "16.2.0",
   "gfortran-winlibs": "16.2.0",
   "ifx-linux": "2026.3.0",
-  "ifx-win": "2026.2.0",
+  "ifx-win": "2026.3.0",
   "lfortran": "0.71.0",
   "nvfortran": "26.11",
   "nvfortran-ngbeta": "26.11"
